@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { KingWork } from "~/composables/useKingWorks";
+import type { KingWork } from '~/composables/useKingWorks'
 
 interface Props {
-  work: KingWork;
+  work: KingWork
 }
 
-defineProps<Props>();
+defineProps<Props>()
 </script>
 
 <template>
@@ -13,7 +13,10 @@ defineProps<Props>();
     variant="soft"
     :ui="{ body: 'p-0 sm:p-0', footer: 'flex flex-col gap-1.5 p-2 sm:p-2' }"
   >
-    <NuxtLink :to="`/works/${work.slug}`" class="group block">
+    <NuxtLink
+      :to="`/works/${work.slug}`"
+      class="group block"
+    >
       <div
         class="flex aspect-2/3 w-full items-center justify-center bg-default"
       >
@@ -33,7 +36,10 @@ defineProps<Props>();
     </NuxtLink>
 
     <template #footer>
-      <NuxtLink :to="`/works/${work.slug}`" class="group">
+      <NuxtLink
+        :to="`/works/${work.slug}`"
+        class="group"
+      >
         <p
           class="truncate text-sm font-semibold text-highlighted group-hover:text-primary"
         >
