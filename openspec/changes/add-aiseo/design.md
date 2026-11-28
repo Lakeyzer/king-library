@@ -89,7 +89,17 @@ Vercel's firewall has a managed "AI Bots" rule that can challenge or deny known 
 - **Stale llms.txt**: if a reseed forgets to clear its tag, it lags until the next deploy. Mitigation: it carries `all-pages`, and the reseed docs list it.
 - **Training use**: allowing all AI crawlers means content may be used for model training, not just cited. Keyzer chose this explicitly (2026-11-28). The catalog is public bibliographic data, and user data is never exposed to crawlers.
 
+## Implementation notes (apply, 2026-11-28)
+
+- **Module version**: `nuxt-schema-org` 7.x requires Nuxt 4.6+, and the app is on 4.5.2, so it's pinned to `^6.4.3`. That version also shares `nuxt-site-config` 4.x with `@nuxtjs/sitemap`. Move to 7.x when Nuxt is upgraded.
+- **Pen name (decision 3)**: the shared Stephen King `Person` node carries `alternateName: "Richard Bachman"`, and Bachman books add `creditText: "Published under the pen name Richard Bachman"`. A separate Bachman `Person` was dropped because it would read as a second author.
+- **Series (decision 3)**: `works/[slug].vue` doesn't load series membership, so `isPartOf` `BookSeries` is a follow-up and not part of this change.
+- **Works by Others**: every category is a printed book (comics are graphic novels/issues), so all use `Book`. Comics and tie-in novels point at their King works with `isBasedOn`, and reference books with `about`.
+- **Short works**: `CreativeWork` with `isPartOf` pointing at the collection(s) it appears in (already loaded on the page).
+- **Adaptation type**: decided by our `type` column, not TMDb's media type, because two films sit in TMDb's tv namespace.
+- **Site identity**: name, URL and description live in `shared/utils/site.ts`, used by `nuxt.config.ts` site config, the builders and `/llms.txt`. No `identity` is configured, so no Organization node is invented for a personal project.
+- **Firewall (decision 6)**: the Vercel MCP was refused access to the project's firewall config (404, which may also just mean no custom config exists). The default firewall has no AI bot blocking, so this is checked after release with task 7.3 instead.
+
 ## Open Questions
 
-- Pen-name modelling for Bachman works (decision 3). Settle with the validator during apply.
-- Whether series data is already loaded on `works/[slug]`. If not, leave `isPartOf` for a follow-up.
+- None open. Series `isPartOf` is a follow-up (see implementation notes).

@@ -8,7 +8,7 @@ The system SHALL include a JSON-LD `WebSite` entity for King Library, with its n
 - **THEN** the HTML contains a `application/ld+json` script describing a `WebSite` named `King Library` with the site's canonical URL and that description
 
 ### Requirement: Work detail pages describe the work as a Book
-The system SHALL include a JSON-LD `Book` entity in the server-rendered HTML of every King work detail page. It SHALL include the work's title, the page's canonical URL, and Stephen King as author. It SHALL also include each of these when the work has it: the co-author as an additional author, the Richard Bachman pen name, the first publication date, the cover image, the description used for the page's meta description, the series the work belongs to with its position, and the Open Library work URL as `sameAs`.
+The system SHALL include a JSON-LD `Book` entity in the server-rendered HTML of every King work detail page. It SHALL include the work's title, the page's canonical URL, and Stephen King as author. It SHALL also include each of these when the work has it: the co-author as an additional author, the Richard Bachman pen name, the first publication date, the cover image, the description used for the page's meta description, and the Open Library work URL as `sameAs`.
 
 #### Scenario: Work with full data
 - **WHEN** a crawler fetches a work detail page for a work with a publication date, cover and Open Library key
@@ -19,7 +19,7 @@ The system SHALL include a JSON-LD `Book` entity in the server-rendered HTML of 
 - **THEN** the `Book` entity credits Stephen King as author and exposes Richard Bachman as the pen name it was published under
 
 #### Scenario: Work with missing optional data
-- **WHEN** a work has no cover, no Open Library key or no series
+- **WHEN** a work has no cover or no Open Library key
 - **THEN** the `Book` entity omits those properties rather than exposing empty values
 
 ### Requirement: Works by Others detail pages describe the work with its own creator

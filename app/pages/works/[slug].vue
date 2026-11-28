@@ -146,12 +146,17 @@ const containsItems = computed<ConnectionListItem[]>(() => [
   ...componentWorkItems.value
 ])
 
+const seoDescription = work.description || generateWorkFallbackDescription(work)
+const seoImage = work.cover_id ? getOpenLibraryCoverUrl(work.cover_id, 'L') : undefined
+
 const { setPageSeo } = useSeo()
-setPageSeo({
-  title: work.title,
-  description: work.description || generateWorkFallbackDescription(work),
-  image: work.cover_id ? getOpenLibraryCoverUrl(work.cover_id, 'L') : undefined
-})
+setPageSeo({ title: work.title, description: seoDescription, image: seoImage })
+
+useSchemaOrg([
+  stephenKingNode(),
+  workSchema(work, { description: seoDescription, image: seoImage }),
+  breadcrumbSchema({ name: 'Works', path: '/works' }, { name: work.title, path: `/works/${work.slug}` })
+])
 </script>
 
 <template>

@@ -6,7 +6,7 @@ AI assistants and answer engines (ChatGPT search, Perplexity, Claude, Google AI 
 
 - **Structured data (JSON-LD)** in the server-rendered HTML of public pages:
   - Every page: a `WebSite` entity for King Library.
-  - Work detail pages (`/works/[slug]`): a `Book` with title, author (Stephen King, plus co-author and the Richard Bachman pen name where they apply), first publication date, cover image, description, series membership and a link to the Open Library work.
+  - Work detail pages (`/works/[slug]`): a `Book` with title, author (Stephen King, plus co-author and the Richard Bachman pen name where they apply), first publication date, cover image, description and a link to the Open Library work.
   - Works by Others detail pages (`/works-by-others/[slug]`): a `Book` (or `CreativeWork` for non-book items) credited to its own creator, linked to the King works it relates to.
   - Short work detail pages (`/short-works/[slug]`): a `CreativeWork` with title, author and first publication year.
   - Adaptation detail pages (`/adaptations/[slug]`): a `Movie`, `TVSeries` or `TVEpisode` with title, release date, poster, synopsis, and `isBasedOn` pointing at the King work(s) or short story(ies) it adapts.
