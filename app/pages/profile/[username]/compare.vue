@@ -155,7 +155,7 @@ useSeoMeta({ title: `${own.username} vs ${target.username} - Compare` })
           </h2>
           <USelectMenu
             v-model="selectedActivityCategories"
-            :items="ACTIVITY_CATEGORIES"
+            :items="[...ACTIVITY_CATEGORIES]"
             value-key="value"
             multiple
             :search-input="false"
