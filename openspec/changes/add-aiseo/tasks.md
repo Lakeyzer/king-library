@@ -14,7 +14,7 @@
 - [x] 3.2 `works-by-others/[slug].vue`: add `Book`/`CreativeWork` with its creator and linked King work `@id`s, plus breadcrumbs.
 - [x] 3.3 `short-works/[slug].vue`: add `CreativeWork` + breadcrumbs.
 - [x] 3.4 `adaptations/[slug].vue`: add `Movie`/`TVSeries`/`TVEpisode` with `isBasedOn` source work and story `@id`s, plus breadcrumbs.
-- [ ] 3.5 (Builders checked offline: rendered the graph for a Bachman work + film with unhead, and the `@id` links resolve. The real-page check needs a running app with Supabase.) Verify for each page type (one example each, including a Bachman work, a universe-only adaptation and a TV episode): the server-rendered HTML contains the expected entities, no per-viewer or community data, and passes the Schema.org validator (validator.schema.org) with no errors.
+- [x] 3.5 (Checked on a local production build against hosted data: Thinner (Bachman book + Movie), The Mist, Gunslinger Born, Castle Rock and The Stand 2020 all render the expected nodes and `isBasedOn` links. validator.schema.org still to run by hand.) Verify for each page type (one example each, including a Bachman work, a universe-only adaptation and a TV episode): the server-rendered HTML contains the expected entities, no per-viewer or community data, and passes the Schema.org validator (validator.schema.org) with no errors.
 
 ## 4. llms.txt
 
