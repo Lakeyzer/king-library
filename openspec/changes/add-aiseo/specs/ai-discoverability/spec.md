@@ -1,0 +1,43 @@
+## ADDED Requirements
+
+### Requirement: The site publishes an llms.txt map
+The system SHALL serve `/llms.txt` as `text/plain` Markdown following the llms.txt convention: an H1 with the site name, a one-paragraph blockquote summarizing what King Library is, then H2 sections with Markdown links (absolute URLs) to:
+- the main browse pages (King works, short works, adaptations, Works by Others, the Dark Tower page)
+- every King work, with its first publication year
+- every short work
+- every active adaptation, with its release year
+- every active Works by Others work
+
+#### Scenario: Fetching llms.txt
+- **WHEN** a client requests `/llms.txt`
+- **THEN** the response is `text/plain` Markdown starting with `# King Library`, followed by a summary blockquote and sections of links
+
+#### Scenario: Inactive items are not listed
+- **WHEN** an adaptation or Works by Others work is inactive (its detail page returns 404)
+- **THEN** it does not appear in `/llms.txt`
+
+#### Scenario: Only canonical URLs
+- **WHEN** `/llms.txt` lists an item
+- **THEN** the link is the item's absolute detail page URL on the canonical site domain
+
+### Requirement: llms.txt is cached until the next deploy and can be cleared on demand
+The system SHALL serve `/llms.txt` from the shared cache until the next deployment, with one cache entry regardless of query string, and SHALL tag it so it can be cleared after a hosted reseed without a redeploy.
+
+#### Scenario: Repeated fetches
+- **WHEN** `/llms.txt` is requested twice after a deploy
+- **THEN** the second response is served from the cache without querying the database
+
+#### Scenario: Clearing after a reseed
+- **WHEN** the cache tag that covers `/llms.txt` is cleared
+- **THEN** the next request regenerates it from the current catalog data
+
+### Requirement: AI crawlers are allowed on public pages
+The system SHALL allow AI crawlers (for example GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended, CCBot) to crawl every public page and `/llms.txt`, under exactly the same rules as every other crawler. Signed-in-only pages and `/api/` SHALL stay disallowed for every crawler.
+
+#### Scenario: AI crawler reads robots.txt
+- **WHEN** an AI crawler reads `/robots.txt`
+- **THEN** no rule disallows it from public pages or `/llms.txt`, and the existing disallow rules for signed-in-only pages and `/api/` apply to it
+
+#### Scenario: AI crawler requests a public page
+- **WHEN** a request with an AI crawler's user agent fetches a public page
+- **THEN** it receives the same server-rendered HTML as any other visitor, not a challenge or block
