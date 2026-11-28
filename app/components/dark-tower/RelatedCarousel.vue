@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { KingWork } from "~/composables/useKingWorks";
+import type { KingWork } from '~/composables/useKingWorks'
 
 interface Props {
-  works: KingWork[];
+  works: KingWork[]
 }
 
-defineProps<Props>();
+defineProps<Props>()
 </script>
 
 <template>
@@ -22,7 +22,7 @@ defineProps<Props>();
       arrows: 'contents',
       prev: 'static order-1 rounded-full translate-y-0.2',
       next: 'static order-3 rounded-full translate-y-0.2',
-      dots: 'static inset-auto order-2',
+      dots: 'static inset-auto order-2'
     }"
   >
     <DarkTowerRelatedCard :work="item" />
