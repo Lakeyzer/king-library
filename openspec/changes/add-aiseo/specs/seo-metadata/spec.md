@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Every page exposes the site as structured data
-The system SHALL include a JSON-LD `WebSite` entity for King Library, with its name and canonical URL, in the server-rendered HTML of every route.
+The system SHALL include a JSON-LD `WebSite` entity for King Library, with its name, canonical URL and a description that says it is a free app for tracking your Stephen King reading, building a bookshelf and comparing with other readers, in the server-rendered HTML of every route.
 
 #### Scenario: Visiting any route
 - **WHEN** a crawler fetches any route without running JavaScript
-- **THEN** the HTML contains a `application/ld+json` script describing a `WebSite` named `King Library` with the site's canonical URL
+- **THEN** the HTML contains a `application/ld+json` script describing a `WebSite` named `King Library` with the site's canonical URL and that description
 
 ### Requirement: Work detail pages describe the work as a Book
 The system SHALL include a JSON-LD `Book` entity in the server-rendered HTML of every King work detail page. It SHALL include the work's title, the page's canonical URL, and Stephen King as author. It SHALL also include each of these when the work has it: the co-author as an additional author, the Richard Bachman pen name, the first publication date, the cover image, the description used for the page's meta description, the series the work belongs to with its position, and the Open Library work URL as `sameAs`.

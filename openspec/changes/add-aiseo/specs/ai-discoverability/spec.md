@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The site publishes an llms.txt map
-The system SHALL serve `/llms.txt` as `text/plain` Markdown following the llms.txt convention: an H1 with the site name, a one-paragraph blockquote summarizing what King Library is, then H2 sections with Markdown links (absolute URLs) to:
+The system SHALL serve `/llms.txt` as `text/plain` Markdown following the llms.txt convention: an H1 with the site name, a one-paragraph blockquote summarizing what King Library is, a "What you can do" section, then H2 sections with Markdown links (absolute URLs) to:
 - the main browse pages (King works, short works, adaptations, Works by Others, the Dark Tower page)
 - every King work, with its first publication year
 - every short work
@@ -11,6 +11,34 @@ The system SHALL serve `/llms.txt` as `text/plain` Markdown following the llms.t
 #### Scenario: Fetching llms.txt
 - **WHEN** a client requests `/llms.txt`
 - **THEN** the response is `text/plain` Markdown starting with `# King Library`, followed by a summary blockquote and sections of links
+
+#### Scenario: The summary says what the app is for
+- **WHEN** an AI tool reads the summary blockquote
+- **THEN** it learns that King Library is a free app for Stephen King readers to track what they've read, build a bookshelf, and compare with other readers, not only a bibliography
+
+### Requirement: llms.txt explains what a signed-in reader can do
+The system SHALL include a "What you can do" section in `/llms.txt`, written as hand-curated copy (not generated from the database), that describes each user feature in plain language. It SHALL cover at least:
+- tracking reading status and progress per book, including rereads and read dates
+- building a bookshelf of owned editions
+- keeping a wishlist
+- a read list and a reading timeline
+- tracking watched adaptations and a watch list
+- tracking short story reads
+- reading statistics and leaderboards
+- comparing your reading with other readers
+- following other readers
+- public profile pages to share
+- following the Dark Tower journey
+
+It SHALL say that these features need a free account, and that the catalog can be browsed without one.
+
+#### Scenario: An AI tool is asked what King Library does
+- **WHEN** an AI tool answers a question about King Library using `/llms.txt`
+- **THEN** the "What you can do" section gives it enough to say that readers can track reading progress, build a bookshelf, and compare with other readers
+
+#### Scenario: Feature copy matches the app
+- **WHEN** a feature listed in "What you can do" is removed or renamed in the app
+- **THEN** the copy is updated in the same change (the `nuxt-conventions` skill says so)
 
 #### Scenario: Inactive items are not listed
 - **WHEN** an adaptation or Works by Others work is inactive (its detail page returns 404)

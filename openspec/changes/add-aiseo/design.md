@@ -49,6 +49,31 @@ Pages call them next to `setPageSeo()`, using the same description and image val
 - Route rule: `'/llms.txt': { isr: { expiration: false, allowQuery: [] } }`.
 - Tags: extend `cacheTagsFor()` (or the middleware) so `/llms.txt` gets `all-pages` and `route:/llms.txt`. Any reseed that changes the catalog then clears it with `route:/llms.txt` (or `all-pages`). Update the reseed instructions in `nuxt-conventions` (and CLAUDE.md's content-change step 4) to say so.
 - Shape: `# King Library`, `> summary`, a short paragraph, then `## Browse`, `## King works`, `## Short works`, `## Adaptations`, `## Works by Others`, each a list of `- [Title (year)](url)`. Order by publication or release date. Roughly 450 lines today, well within what tools accept.
+- The intro and "What you can do" copy is hand-written in the route file (or a `server/utils/llmsTxtCopy.ts` constant), not stored in the database. It describes the product, not catalog data, so it changes with code, not with reseeds. Draft for review (final wording at apply time):
+
+  ```markdown
+  # King Library
+
+  > King Library is a free web app for Stephen King readers. It's a complete, curated catalog of King's novels, short stories, film and TV adaptations, and related works. It also gives every reader a personal library: track what you've read, build a bookshelf of the editions you own, and compare your reading with other King fans.
+
+  Browsing the catalog needs no account. Personal features need a free account.
+
+  ## What you can do
+
+  - **Track your reading**: mark books as want to read, currently reading or read, with start and finish dates, and log rereads.
+  - **Build your bookshelf**: add the specific editions you own (picked from Open Library) to a visual bookshelf.
+  - **Keep a wishlist**: save the books or editions you're hunting for, with notes and tags.
+  - **See your history**: a read list and a reading timeline of everything you've finished.
+  - **Track adaptations**: mark films and series as watched and keep a watch list.
+  - **Track short stories**: mark individual short stories as read.
+  - **Stats and leaderboards**: see the most-read books and adaptations across all readers.
+  - **Compare with other readers**: put your reading side by side with another reader's to see what you share and what you've each missed.
+  - **Follow readers**: follow other King fans and get notified about their activity.
+  - **Share your profile**: a public profile page with your showcase, read list, watch list, wishlist and timeline.
+  - **Walk the Dark Tower**: follow the Dark Tower reading order, see your progress through it, and find the next book.
+  ```
+
+  Each feature line is checked against the current app at apply time (the wishlist and follow notification details especially), so nothing is promised that doesn't exist.
 - A static file generated at build time was considered. It would need Supabase access during the Vercel build and a redeploy after every reseed, unlike the ISR route that a tag clear refreshes.
 
 ### 5. robots.txt: keep one group, document the intent
