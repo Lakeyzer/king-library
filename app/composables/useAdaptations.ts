@@ -48,10 +48,11 @@ export interface WorkAdaptationSummary {
 
 // An adaptation listed on a King work's page. On a collection it can come
 // from one of the collection's stories rather than the book itself; then
-// viaShortStory names that story, so structured data can say what it's
-// really based on.
+// viaShortStories names those stories (an anthology film like Cat's Eye can
+// adapt more than one story from the same collection), so structured data
+// can say what it's really based on.
 export interface WorkAdaptation extends WorkAdaptationSummary {
-  viaShortStory?: { title: string, slug: string }
+  viaShortStories?: { title: string, slug: string }[]
 }
 
 export interface UserAdaptation {
@@ -254,14 +255,22 @@ export function useAdaptations() {
       if (!story) return []
       return story.adaptation_short_stories.map(link =>
         link.adaptations
-          ? { ...link.adaptations, viaShortStory: { title: story.title, slug: story.slug } }
+          ? { ...link.adaptations, viaShortStories: [{ title: story.title, slug: story.slug }] }
           : null
       )
     })
 
-    // A direct link to the work wins over one through a story.
+    // One entry per adaptation. One that adapts several of the collection's
+    // stories keeps all of them; a direct link to the work wins over any
+    // link through a story.
     const byId = new Map<string, WorkAdaptation>()
-    for (const adaptation of [...viaShortStoryAdaptations, ...directAdaptations]) {
+    for (const adaptation of viaShortStoryAdaptations) {
+      if (!adaptation) continue
+      const existing = byId.get(adaptation.id)
+      if (existing) existing.viaShortStories!.push(...adaptation.viaShortStories)
+      else byId.set(adaptation.id, adaptation)
+    }
+    for (const adaptation of directAdaptations) {
       if (adaptation) byId.set(adaptation.id, adaptation)
     }
 

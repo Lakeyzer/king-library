@@ -86,6 +86,12 @@ const coreWorks = computed<KingWork[]>(() => {
     .sort((a, b) => positionByWorkId.get(a.id)! - positionByWorkId.get(b.id)!)
 })
 
+// Catalog only, server-rendered with the page (nuxt-conventions "Structured
+// data and llms.txt").
+useSchemaOrg([
+  readingOrderSchema('The Dark Tower reading order', coreWorks.value)
+])
+
 // Every active King work with a Dark Tower relation note is, by
 // construction, not one of the core 8 (see king-works spec's "Seed data
 // includes Dark Tower relation notes for connected works" - the core 8
