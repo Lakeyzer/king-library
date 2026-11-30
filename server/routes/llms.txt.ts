@@ -60,24 +60,37 @@ export default defineEventHandler(async (event) => {
 
   // Public, curated catalog tables - readable by everyone under RLS (see
   // supabase-conventions). Inactive works and adaptations 404, so they're left out.
-  const [works, shortStories, adaptations, relatedWorks] = await Promise.all([
-    supabase.from('works').select('title, slug, publish_date').eq('kind', 'king').eq('active', true).order('publish_date'),
+  const [works, shortStories, adaptations, relatedWorks, darkTower] = await Promise.all([
+    supabase.from('works').select('title, slug, publish_date, bachman').eq('kind', 'king').eq('active', true).order('publish_date'),
     supabase.from('king_short_stories').select('title, slug, original_publish_year').order('original_publish_year', { nullsFirst: false }).order('title'),
-    supabase.from('adaptations').select('title, slug, release_year').eq('active', true).order('release_year').order('title'),
-    supabase.from('works').select('title, slug, publish_date, creator').eq('kind', 'related').eq('active', true).order('publish_date')
+    supabase.from('adaptations').select('title, slug, release_year, is_universe_only').eq('active', true).order('release_year').order('title'),
+    supabase.from('works').select('title, slug, publish_date, creator').eq('kind', 'related').eq('active', true).order('publish_date'),
+    // The reading order, by series position: The Wind Through the Keyhole
+    // (2012) reads 5th, which a list by publish year can't show.
+    supabase.from('series').select('series_works ( position, works ( title, slug, publish_date ) )').eq('name', 'Dark Tower').order('position', { referencedTable: 'series_works' }).maybeSingle()
   ])
 
   if (works.error) throw works.error
   if (shortStories.error) throw shortStories.error
   if (adaptations.error) throw adaptations.error
   if (relatedWorks.error) throw relatedWorks.error
+  if (darkTower.error) throw darkTower.error
+
+  const darkTowerOrder = (
+    (darkTower.data?.series_works ?? []) as unknown as { works: { title: string, slug: string, publish_date: string | null } | null }[]
+  ).flatMap(member => member.works ? [member.works] : [])
 
   const body = [
     INTRO,
-    section('King works', works.data.map(work => ({
+    section('Dark Tower reading order', darkTowerOrder.map(work => ({
       title: work.title,
       path: `/works/${work.slug}`,
       note: year(work.publish_date)
+    }))),
+    section('King works', works.data.map(work => ({
+      title: work.title,
+      path: `/works/${work.slug}`,
+      note: [year(work.publish_date), work.bachman ? 'as Richard Bachman' : undefined].filter(Boolean).join(', ') || undefined
     }))),
     section('Short works', shortStories.data.map(story => ({
       title: story.title,
@@ -87,7 +100,12 @@ export default defineEventHandler(async (event) => {
     section('Adaptations', adaptations.data.map(adaptation => ({
       title: adaptation.title,
       path: `/adaptations/${adaptation.slug}`,
-      note: String(adaptation.release_year)
+      // Universe-only entries (Rose Red, Castle Rock...) belong to King's
+      // world but don't adapt one of his works - say so, or an AI tool will
+      // assume a source book.
+      note: adaptation.is_universe_only
+        ? `${adaptation.release_year}, set in King's world, not adapted from one of his works`
+        : String(adaptation.release_year)
     }))),
     section('Works by Others', relatedWorks.data.map(work => ({
       title: work.title,

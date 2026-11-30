@@ -9,14 +9,23 @@ Makes King Library easy for AI tools and answer engines to find, read and descri
 ### Requirement: The site publishes an llms.txt map
 The system SHALL serve `/llms.txt` as `text/plain` Markdown following the llms.txt convention: an H1 with the site name, a one-paragraph blockquote summarizing what King Library is, a "What you can do" section, then H2 sections with Markdown links (absolute URLs) to:
 - the main browse pages (King works, short works, adaptations, Works by Others, the Dark Tower page)
-- every King work, with its first publication year
+- the core Dark Tower novels in reading order (series position, not publish year)
+- every King work, with its first publication year, marked "as Richard Bachman" when it was published under that name
 - every short work
-- every active adaptation, with its release year
+- every active adaptation, with its release year, and for a universe-only entry (set in King's world but not adapted from one of his works) a note saying so
 - every active Works by Others work
 
 #### Scenario: Fetching llms.txt
 - **WHEN** a client requests `/llms.txt`
 - **THEN** the response is `text/plain` Markdown starting with `# King Library`, followed by a summary blockquote and sections of links
+
+#### Scenario: An AI tool is asked for the Dark Tower reading order
+- **WHEN** an AI tool reads `/llms.txt`
+- **THEN** the "Dark Tower reading order" section lists the core novels by series position, with The Wind Through the Keyhole 5th
+
+#### Scenario: An AI tool is asked which books King wrote as Richard Bachman
+- **WHEN** an AI tool reads the King works section of `/llms.txt`
+- **THEN** every work published under the Bachman name carries "as Richard Bachman" after its year
 
 #### Scenario: The summary says what the app is for
 - **WHEN** an AI tool reads the summary blockquote
