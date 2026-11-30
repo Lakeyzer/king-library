@@ -23,6 +23,7 @@ const { fetchAdaptationsForWork } = useAdaptations()
 const { fetchComponentWorksForOmnibus } = useKingWorks()
 const { fetchShortStoriesForCollection } = useShortStories()
 const { fetchRelatedWorksForKingWork } = useRelatedWorks()
+const { fetchSeriesForWork } = useSeries()
 const { fetchWorkStats, fetchUserBooks } = useBooks()
 const { fetchUserEditions } = useBookshelf()
 
@@ -34,7 +35,8 @@ const [
   { data: adaptations },
   { data: relatedWorks },
   { data: shortStories },
-  { data: componentWorks }
+  { data: componentWorks },
+  { data: series }
 ] = await Promise.all([
   useAsyncData(`work-${slug}-adaptations`, () =>
     fetchAdaptationsForWork(work.id)
@@ -49,7 +51,9 @@ const [
   ),
   useAsyncData(`work-${slug}-component-works`, () =>
     isOmnibus ? fetchComponentWorksForOmnibus(work.id) : Promise.resolve([])
-  )
+  ),
+  // Only used by the structured data below (isPartOf BookSeries).
+  useAsyncData(`work-${slug}-series`, () => fetchSeriesForWork(work.id))
 ])
 
 // This page is cached until the next deploy (shared/utils/cachedRoutes.ts),
@@ -154,7 +158,15 @@ setPageSeo({ title: work.title, description: seoDescription, image: seoImage })
 
 useSchemaOrg([
   stephenKingNode(),
-  workSchema(work, { description: seoDescription, image: seoImage }),
+  workSchema(work, {
+    description: seoDescription,
+    image: seoImage,
+    series: series.value ?? [],
+    shortStories: shortStories.value ?? [],
+    componentWorks: componentWorks.value ?? []
+  }),
+  ...workAdaptationNodes(work, adaptations.value ?? []),
+  ...workRelatedWorkNodes(work, relatedWorks.value ?? []),
   breadcrumbSchema({ name: 'Works', path: '/works' }, { name: work.title, path: `/works/${work.slug}` })
 ])
 </script>

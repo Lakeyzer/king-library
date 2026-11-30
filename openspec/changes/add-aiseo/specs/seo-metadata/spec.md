@@ -51,6 +51,32 @@ The system SHALL include a JSON-LD entity in the server-rendered HTML of every a
 - **WHEN** an adaptation has no linked source work or story
 - **THEN** the entity omits `isBasedOn` rather than exposing an empty value
 
+### Requirement: Work pages describe their series and parts
+The system SHALL add to the `Book` entity of a King work detail page: `isPartOf` a `BookSeries` (with its name) for each series the work belongs to, with the work's `position` when it is in exactly one series; and `hasPart` references to each short work in a collection or each book in an omnibus, with their names and page URLs.
+
+#### Scenario: Book in a series
+- **WHEN** a crawler fetches the detail page of a work that is book 2 of the Dark Tower series
+- **THEN** the `Book` entity is part of a `BookSeries` named for that series, with position 2
+
+#### Scenario: Collection
+- **WHEN** a crawler fetches a collection's detail page
+- **THEN** the `Book` entity lists each of its short works as a part, with its name and page URL
+
+### Requirement: Detail pages describe what points at them
+The system SHALL include, in the server-rendered HTML of a King work detail page, an entity for each adaptation and Works by Others work listed on that page, and in a short work detail page, an entity for each adaptation listed there. Each SHALL have its type, name, page URL and the link back to the current item (`isBasedOn`, or `about` for reference books), so a crawler reading only that page can tell what was adapted from or written about it. On a collection, an adaptation of one of its stories SHALL point at that story rather than the collection.
+
+#### Scenario: Adaptations of a novel
+- **WHEN** a crawler fetches the detail page of a novel with film and TV adaptations
+- **THEN** the HTML contains a `Movie` or `TVSeries` entity for each, with its title, page URL and `isBasedOn` the novel
+
+#### Scenario: Story adaptation on a collection page
+- **WHEN** a crawler fetches a collection's detail page and one of its stories was filmed
+- **THEN** that film's entity is based on the story, not on the collection
+
+#### Scenario: Entities stay separate
+- **WHEN** a page lists several adaptations or Works by Others
+- **THEN** each one appears as its own entity, with a stable `@id` unique to that item, and none is merged into another or into the page's main entity
+
 ### Requirement: Detail pages expose breadcrumbs
 The system SHALL include a JSON-LD `BreadcrumbList` on every work, Works by Others, short work and adaptation detail page, listing the homepage, the section's browse page and the current item, in that order.
 

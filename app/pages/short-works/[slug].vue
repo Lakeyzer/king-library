@@ -72,6 +72,7 @@ setPageSeo({ title: story.title, description: seoDescription })
 useSchemaOrg([
   stephenKingNode(),
   shortStorySchema(story, collections.value ?? [], { description: seoDescription }),
+  ...shortStoryAdaptationNodes(story, adaptations.value ?? []),
   breadcrumbSchema({ name: 'Short Works', path: '/short-works' }, { name: story.title, path: `/short-works/${story.slug}` })
 ])
 </script>

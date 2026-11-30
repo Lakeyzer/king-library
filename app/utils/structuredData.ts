@@ -1,6 +1,7 @@
-import type { AdaptationWithSources } from '~/composables/useAdaptations'
+import type { AdaptationWithSources, WorkAdaptationSummary } from '~/composables/useAdaptations'
 import type { KingWork } from '~/composables/useKingWorks'
-import type { RelatedKingWorkSummary, RelatedWork } from '~/composables/useRelatedWorks'
+import type { RelatedKingWorkSummary, RelatedWork, RelatedWorkSummary } from '~/composables/useRelatedWorks'
+import type { SeriesMembership } from '~/composables/useSeries'
 import type { KingShortStory } from '~/composables/useShortStories'
 import type { TmdbDetails, TmdbEpisodeRef } from '~/composables/useTmdb'
 
@@ -13,9 +14,12 @@ import type { TmdbDetails, TmdbEpisodeRef } from '~/composables/useTmdb'
 // - Catalog data only, from rows the page already loaded on the server. Never
 //   per-viewer or community data (status, counts, ratings) - cached pages must
 //   be identical for every visitor (page-caching spec).
-// - Each catalog item's main node gets the @id `<page url>#work` (or
-//   `#adaptation`), so other pages can point at it (isBasedOn, isPartOf...)
-//   and the graph links up across the site.
+// - Each catalog item's main node gets a stable @id (`<page url>#work-<slug>`,
+//   `#story-`, `#related-`, `#adaptation-`), so other pages can point at it
+//   (isBasedOn, isPartOf...) and the graph links up across the site. The slug
+//   is repeated in the fragment because nuxt-schema-org dedupes a page's
+//   top-level nodes by the part after `#` only: two nodes sharing `#work`
+//   would be merged into one.
 // - Optional properties are left out when the data is missing, never empty.
 
 type Node = Record<string, unknown>
@@ -23,19 +27,24 @@ type Node = Record<string, unknown>
 const STEPHEN_KING_ID = absoluteUrl('/#stephen-king')
 
 export function workNodeId(slug: string): string {
-  return absoluteUrl(`/works/${slug}#work`)
+  return absoluteUrl(`/works/${slug}#work-${slug}`)
 }
 
 export function shortStoryNodeId(slug: string): string {
-  return absoluteUrl(`/short-works/${slug}#work`)
+  return absoluteUrl(`/short-works/${slug}#story-${slug}`)
 }
 
 export function relatedWorkNodeId(slug: string): string {
-  return absoluteUrl(`/works-by-others/${slug}#work`)
+  return absoluteUrl(`/works-by-others/${slug}#related-${slug}`)
 }
 
 export function adaptationNodeId(slug: string): string {
-  return absoluteUrl(`/adaptations/${slug}#adaptation`)
+  return absoluteUrl(`/adaptations/${slug}#adaptation-${slug}`)
+}
+
+// Series have no page of their own, so their @id hangs off the site root.
+export function seriesNodeId(seriesId: string): string {
+  return absoluteUrl(`/#series-${seriesId}`)
 }
 
 function compact(node: Node): Node {
@@ -93,8 +102,20 @@ export function stephenKingNode(): Node {
   }) as Node
 }
 
-export function workSchema(work: KingWork, options: { description: string, image?: string }): Node {
+export function workSchema(
+  work: KingWork,
+  options: {
+    description: string
+    image?: string
+    // The series the work belongs to (usually zero or one).
+    series?: SeriesMembership[]
+    // A collection's stories or an omnibus's books, in order.
+    shortStories?: { slug: string, title: string }[]
+    componentWorks?: { slug: string, title: string }[]
+  }
+): Node {
   const url = absoluteUrl(`/works/${work.slug}`)
+  const series = options.series ?? []
 
   return defineBook(compact({
     '@id': workNodeId(work.slug),
@@ -110,6 +131,18 @@ export function workSchema(work: KingWork, options: { description: string, image
     'creditText': work.bachman ? 'Published under the pen name Richard Bachman' : undefined,
     'datePublished': work.publish_date,
     'genre': formatTypeLabel(work.type),
+    'isPartOf': series.map(one => ({
+      '@type': 'BookSeries',
+      '@id': seriesNodeId(one.seriesId),
+      'name': one.seriesName
+    })),
+    // schema.org has one position per work, so it's only given when the work
+    // is in a single series (it always is, today).
+    'position': series.length === 1 ? series[0]!.position : undefined,
+    'hasPart': [
+      ...(options.shortStories ?? []).map(shortStoryRef),
+      ...(options.componentWorks ?? []).map(kingWorkRef)
+    ],
     'sameAs': work.open_library_work_key
       ? `https://openlibrary.org/works/${work.open_library_work_key}`
       : undefined
@@ -220,6 +253,77 @@ export function adaptationSchema(
     director: people,
     duration: tmdb?.runtimeMinutes ? `PT${tmdb.runtimeMinutes}M` : undefined
   }) as Parameters<typeof defineMovie>[0]) as Node
+}
+
+// schema.org has no inverse of isBasedOn, so a work or story page lists its
+// adaptations and Works by Others as short nodes of their own that point back
+// at it. They share @ids with the full nodes on those items' pages, so the
+// graph joins up, and they carry enough (type, name, URL, year, image) to make
+// sense on this page alone - e.g. for "what are the adaptations of Carrie?".
+
+function adaptationType(type: string): string {
+  if (type === 'episode') return 'TVEpisode'
+  if (type === 'series' || type === 'miniseries') return 'TVSeries'
+  return 'Movie'
+}
+
+// Same date property per type as adaptationSchema.
+const ADAPTATION_DATE_PROPERTY: Record<string, string> = {
+  Movie: 'dateCreated',
+  TVSeries: 'startDate',
+  TVEpisode: 'datePublished'
+}
+
+type ListedAdaptation = WorkAdaptationSummary & { viaShortStory?: { slug: string, title: string } }
+
+function adaptationRefNodes(
+  adaptations: ListedAdaptation[],
+  basedOn: (adaptation: ListedAdaptation) => Node
+): Node[] {
+  return adaptations.map((adaptation) => {
+    const type = adaptationType(adaptation.type)
+    return compact({
+      '@type': type,
+      '@id': adaptationNodeId(adaptation.slug),
+      'name': adaptation.title,
+      'url': absoluteUrl(`/adaptations/${adaptation.slug}`),
+      'image': adaptation.tmdb_poster_path ? getTmdbPosterUrl(adaptation.tmdb_poster_path, 'w500') : undefined,
+      [ADAPTATION_DATE_PROPERTY[type]!]: String(adaptation.release_year),
+      'isBasedOn': basedOn(adaptation)
+    })
+  })
+}
+
+// The adaptations shown on a King work's page. On a collection, an adaptation
+// of one of its stories is based on that story, not the whole book.
+export function workAdaptationNodes(
+  work: { slug: string },
+  adaptations: ListedAdaptation[]
+): Node[] {
+  return adaptationRefNodes(adaptations, adaptation =>
+    adaptation.viaShortStory ? shortStoryRef(adaptation.viaShortStory) : ref(workNodeId(work.slug))
+  )
+}
+
+export function shortStoryAdaptationNodes(story: { slug: string }, adaptations: WorkAdaptationSummary[]): Node[] {
+  return adaptationRefNodes(adaptations, () => ref(shortStoryNodeId(story.slug)))
+}
+
+// The Works by Others shown on a King work's page, linked the same way
+// relatedWorkSchema links them: reference books are about the work, the rest
+// are based on it.
+export function workRelatedWorkNodes(work: { slug: string }, relatedWorks: RelatedWorkSummary[]): Node[] {
+  const workRef = ref(workNodeId(work.slug))
+  return relatedWorks.map(related => compact({
+    '@type': 'Book',
+    '@id': relatedWorkNodeId(related.slug),
+    'name': related.title,
+    'url': absoluteUrl(`/works-by-others/${related.slug}`),
+    'datePublished': related.publish_date,
+    'image': related.cover_id ? getOpenLibraryCoverUrl(related.cover_id, 'L') : undefined,
+    'isBasedOn': related.category === 'reference' ? undefined : workRef,
+    'about': related.category === 'reference' ? workRef : undefined
+  }))
 }
 
 // Home > section browse page > this item.

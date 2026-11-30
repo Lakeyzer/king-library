@@ -6,7 +6,7 @@
 ## 2. Structured data builders
 
 - [x] 2.1 Add `app/utils/structuredData.ts` with `workSchema`, `relatedWorkSchema`, `shortStorySchema`, `adaptationSchema` and `breadcrumbs` as pure functions over existing row types (design decisions 2 and 3). No em dashes, no Supabase calls. Verify: `pnpm typecheck` passes.
-- [x] 2.2 Check whether `works/[slug].vue` already loads series membership. If it does, pass it to `workSchema` for `isPartOf`. If it doesn't, note it as a follow-up in design.md and skip it.
+- [x] 2.2 Check whether `works/[slug].vue` already loads series membership. If it does, pass it to `workSchema` for `isPartOf`. If it doesn't, note it as a follow-up in design.md and skip it. (It didn't. Added on request later, see 3.6.)
 
 ## 3. Wire into detail pages
 
@@ -15,6 +15,8 @@
 - [x] 3.3 `short-works/[slug].vue`: add `CreativeWork` + breadcrumbs.
 - [x] 3.4 `adaptations/[slug].vue`: add `Movie`/`TVSeries`/`TVEpisode` with `isBasedOn` source work and story `@id`s, plus breadcrumbs.
 - [x] 3.5 (Checked on a local production build against hosted data: Thinner (Bachman book + Movie), The Mist, Gunslinger Born, Castle Rock and The Stand 2020 all render the expected nodes and `isBasedOn` links. validator.schema.org still to run by hand.) Verify for each page type (one example each, including a Bachman work, a universe-only adaptation and a TV episode): the server-rendered HTML contains the expected entities, no per-viewer or community data, and passes the Schema.org validator (validator.schema.org) with no errors.
+- [x] 3.6 (Added 2026-11-30 at Keyzer's request.) Load series membership on `works/[slug].vue` (`useSeries().fetchSeriesForWork`) and add `isPartOf` `BookSeries` + `position` and `hasPart` (collection stories, omnibus books) to `workSchema`. Verify: The Drawing of the Three shows Dark Tower position 2, Night Shift lists its stories.
+- [x] 3.7 (Added 2026-11-30.) Add the reverse links: adaptation and Works by Others nodes on work pages, adaptation nodes on short work pages, story-sourced adaptations on collections pointing at the story. Make `@id` fragments unique per item so nuxt-schema-org doesn't merge them. Verify: Carrie lists all four adaptations and Monsters in the Archives as separate nodes, Night Shift's films point at their stories.
 
 ## 4. llms.txt
 

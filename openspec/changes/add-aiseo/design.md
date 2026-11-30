@@ -93,7 +93,9 @@ Vercel's firewall has a managed "AI Bots" rule that can challenge or deny known 
 
 - **Module version**: `nuxt-schema-org` 7.x requires Nuxt 4.6+, and the app is on 4.5.2, so it's pinned to `^6.4.3`. That version also shares `nuxt-site-config` 4.x with `@nuxtjs/sitemap`. Move to 7.x when Nuxt is upgraded.
 - **Pen name (decision 3)**: the shared Stephen King `Person` node carries `alternateName: "Richard Bachman"`, and Bachman books add `creditText: "Published under the pen name Richard Bachman"`. A separate Bachman `Person` was dropped because it would read as a second author.
-- **Series (decision 3)**: `works/[slug].vue` doesn't load series membership, so `isPartOf` `BookSeries` is a follow-up and not part of this change.
+- **Series (decision 3, revised 2026-11-30)**: Keyzer asked for it after all, so `works/[slug].vue` now loads its series membership with one small catalog query (`useSeries().fetchSeriesForWork`, run alongside the page's other fetches). The Book gets `isPartOf` a `BookSeries` (`@id` `/#series-<id>`, since series have no page) and `position` when the work is in exactly one series.
+- **Relations both ways (added 2026-11-30)**: schema.org has no inverse of `isBasedOn`, so a work page also emits short nodes for its adaptations (`Movie`/`TVSeries`/`TVEpisode`) and Works by Others (`Book`), each with name, URL, year, image and the back link (`isBasedOn` or `about`) to the work. A short work page does the same for its adaptations. Collections and omnibuses list their stories or books with `hasPart`. On a collection, an adaptation reached through one of its stories points at that story, not the whole book (`fetchAdaptationsForWork` now tags those with `viaShortStory`, from the same query). All of this data was already loaded for the page.
+- **@id fragments carry the slug (fixed 2026-11-30)**: nuxt-schema-org dedupes a page's top-level nodes by the part of the `@id` after `#` alone, so with several nodes per page `#work` and `#adaptation` collided and were merged into one. The ids are now `#work-<slug>`, `#story-<slug>`, `#related-<slug>` and `#adaptation-<slug>`.
 - **Works by Others**: every category is a printed book (comics are graphic novels/issues), so all use `Book`. Comics and tie-in novels point at their King works with `isBasedOn`, and reference books with `about`.
 - **Short works**: `CreativeWork` with `isPartOf` pointing at the collection(s) it appears in (already loaded on the page).
 - **Adaptation type**: decided by our `type` column, not TMDb's media type, because two films sit in TMDb's tv namespace.
@@ -102,4 +104,4 @@ Vercel's firewall has a managed "AI Bots" rule that can challenge or deny known 
 
 ## Open Questions
 
-- None open. Series `isPartOf` is a follow-up (see implementation notes).
+- None open.
