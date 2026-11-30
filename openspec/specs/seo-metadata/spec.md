@@ -149,7 +149,7 @@ The system SHALL add to the `Book` entity of a King work detail page: `isPartOf`
 - **THEN** the `Book` entity lists each of its short works as a part, with its name and page URL
 
 ### Requirement: Detail pages describe what points at them
-The system SHALL include, in the server-rendered HTML of a King work detail page, an entity for each adaptation and Works by Others work listed on that page, and in a short work detail page, an entity for each adaptation listed there. Each SHALL have its type, name, page URL and the link back to the current item (`isBasedOn`, or `about` for reference books), so a crawler reading only that page can tell what was adapted from or written about it. On a collection, an adaptation of one of its stories SHALL point at that story rather than the collection.
+The system SHALL include, in the server-rendered HTML of a King work detail page, an entity for each adaptation and Works by Others work listed on that page, and in a short work detail page, an entity for each adaptation listed there. Each SHALL have its type, name, page URL and the link back to the current item (`isBasedOn`, or `about` for reference books), so a crawler reading only that page can tell what was adapted from or written about it. On a collection, an adaptation of one of its stories SHALL point at that story rather than the collection, and an adaptation of several of its stories (an anthology film) SHALL point at every one of them.
 
 #### Scenario: Adaptations of a novel
 - **WHEN** a crawler fetches the detail page of a novel with film and TV adaptations
@@ -158,6 +158,10 @@ The system SHALL include, in the server-rendered HTML of a King work detail page
 #### Scenario: Story adaptation on a collection page
 - **WHEN** a crawler fetches a collection's detail page and one of its stories was filmed
 - **THEN** that film's entity is based on the story, not on the collection
+
+#### Scenario: Anthology film of several stories on a collection page
+- **WHEN** a crawler fetches a collection's detail page and one film adapts two of its stories (Cat's Eye adapts Quitters Inc. and The Ledge from Night Shift)
+- **THEN** that film's entity lists both stories in `isBasedOn`
 
 #### Scenario: Entities stay separate
 - **WHEN** a page lists several adaptations or Works by Others
@@ -176,3 +180,10 @@ The system SHALL build structured data only from catalog data already rendered o
 #### Scenario: Signed-in visitor on a cached page
 - **WHEN** the structured data of a cached detail page is inspected after being rendered for any visitor
 - **THEN** it contains no reading status, counts, ratings or other per-viewer or community data
+
+### Requirement: The Dark Tower page publishes its reading order as structured data
+The system SHALL include, in the server-rendered HTML of `/dark-tower`, an `ItemList` of the core Dark Tower novels in reading order (series position, not publish year), each item referencing that work's `Book` node by its `@id`, name and page URL.
+
+#### Scenario: Crawler reads the Dark Tower page
+- **WHEN** a crawler fetches `/dark-tower`
+- **THEN** the HTML contains an `ItemList` whose fifth item is The Wind Through the Keyhole

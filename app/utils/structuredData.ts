@@ -274,11 +274,11 @@ const ADAPTATION_DATE_PROPERTY: Record<string, string> = {
   TVEpisode: 'datePublished'
 }
 
-type ListedAdaptation = WorkAdaptationSummary & { viaShortStory?: { slug: string, title: string } }
+type ListedAdaptation = WorkAdaptationSummary & { viaShortStories?: { slug: string, title: string }[] }
 
 function adaptationRefNodes(
   adaptations: ListedAdaptation[],
-  basedOn: (adaptation: ListedAdaptation) => Node
+  basedOn: (adaptation: ListedAdaptation) => Node | Node[]
 ): Node[] {
   return adaptations.map((adaptation) => {
     const type = adaptationType(adaptation.type)
@@ -301,7 +301,11 @@ export function workAdaptationNodes(
   adaptations: ListedAdaptation[]
 ): Node[] {
   return adaptationRefNodes(adaptations, adaptation =>
-    adaptation.viaShortStory ? shortStoryRef(adaptation.viaShortStory) : ref(workNodeId(work.slug))
+    adaptation.viaShortStories?.length
+      ? (adaptation.viaShortStories.length === 1
+          ? shortStoryRef(adaptation.viaShortStories[0]!)
+          : adaptation.viaShortStories.map(shortStoryRef))
+      : ref(workNodeId(work.slug))
   )
 }
 
@@ -335,4 +339,27 @@ export function breadcrumbSchema(section: { name: string, path: string }, item: 
       { name: item.name, item: absoluteUrl(item.path) }
     ]
   }) as Node
+}
+
+// The /dark-tower page's core series in reading order, as an ItemList of the
+// works' own nodes. Reading order is by series position, not publish year
+// (The Wind Through the Keyhole, 2012, reads 5th), which only this list says.
+export function readingOrderSchema(name: string, works: { slug: string, title: string }[]): Node {
+  return {
+    '@type': 'ItemList',
+    '@id': absoluteUrl('/dark-tower#reading-order'),
+    'name': name,
+    'itemListOrder': 'https://schema.org/ItemListOrderAscending',
+    'numberOfItems': works.length,
+    'itemListElement': works.map((work, index) => ({
+      '@type': 'ListItem',
+      'position': index + 1,
+      'item': {
+        '@type': 'Book',
+        '@id': workNodeId(work.slug),
+        'name': work.title,
+        'url': absoluteUrl(`/works/${work.slug}`)
+      }
+    }))
+  }
 }
