@@ -103,15 +103,18 @@ const basedOnShortStoryItems = computed<ConnectionListItem[]>(() =>
   }))
 )
 
-const { setPageSeo } = useSeo()
-setPageSeo({
-  title: adaptation.title,
-  description: tmdb.value?.overview || generateAdaptationFallbackDescription(adaptation),
-  image: adaptation.tmdb_poster_path
-    ? getTmdbPosterUrl(adaptation.tmdb_poster_path, 'w500')
-    : undefined
+const seoDescription = tmdb.value?.overview || generateAdaptationFallbackDescription(adaptation)
+const seoImage = adaptation.tmdb_poster_path
+  ? getTmdbPosterUrl(adaptation.tmdb_poster_path, 'w500')
+  : undefined
 
-})
+const { setPageSeo } = useSeo()
+setPageSeo({ title: adaptation.title, description: seoDescription, image: seoImage })
+
+useSchemaOrg([
+  adaptationSchema(adaptation, tmdb.value ?? null, episodeRef, { description: seoDescription, image: seoImage }),
+  breadcrumbSchema({ name: 'Adaptations', path: '/adaptations' }, { name: adaptation.title, path: `/adaptations/${adaptation.slug}` })
+])
 </script>
 
 <template>

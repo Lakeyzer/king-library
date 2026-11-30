@@ -121,8 +121,25 @@ export function useSeries() {
     })
   }
 
+  // The series one work belongs to, with its position in each - for the
+  // structured data on /works/[slug] (isPartOf BookSeries). Usually zero or
+  // one row. Catalog data only, so it's safe on the cached page.
+  const fetchSeriesForWork = async (workId: string): Promise<SeriesMembership[]> => {
+    const { data, error } = await supabase
+      .from('series_works')
+      .select('position, series ( id, name )')
+      .eq('work_id', workId)
+
+    if (error) throw error
+
+    return (data as unknown as { position: number, series: { id: string, name: string } | null }[])
+      .filter(row => row.series !== null)
+      .map(row => ({ seriesId: row.series!.id, seriesName: row.series!.name, position: row.position }))
+  }
+
   return {
     seriesByWorkId,
+    fetchSeriesForWork,
     fetchAllSeries,
     fetchSeriesProgress
   }

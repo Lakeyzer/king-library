@@ -80,12 +80,16 @@ const kingWorkItems = computed<ConnectionListItem[]>(() =>
   }))
 )
 
+const seoDescription = work.description || work.relation_note || `${work.title} by ${work.creator}.`
+const seoImage = work.cover_id ? getOpenLibraryCoverUrl(work.cover_id, 'L') : undefined
+
 const { setPageSeo } = useSeo()
-setPageSeo({
-  title: work.title,
-  description: work.description || work.relation_note || `${work.title} by ${work.creator}.`,
-  image: work.cover_id ? getOpenLibraryCoverUrl(work.cover_id, 'L') : undefined
-})
+setPageSeo({ title: work.title, description: seoDescription, image: seoImage })
+
+useSchemaOrg([
+  relatedWorkSchema(work, kingWorks.value ?? [], { description: seoDescription, image: seoImage }),
+  breadcrumbSchema({ name: 'Works by Others', path: '/works-by-others' }, { name: work.title, path: `/works-by-others/${work.slug}` })
+])
 </script>
 
 <template>
