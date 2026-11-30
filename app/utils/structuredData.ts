@@ -50,6 +50,33 @@ function ref(id: string): { '@id': string } {
   return { '@id': id }
 }
 
+// A reference to a catalog item whose full node lives on its own page. It
+// carries the type, name and URL as well as the @id, so validators and
+// crawlers reading only this page see a named Book or CreativeWork instead of
+// an unresolved Thing.
+function kingWorkRef(work: { slug: string, title: string }): Node {
+  return {
+    '@type': 'Book',
+    '@id': workNodeId(work.slug),
+    'name': work.title,
+    'url': absoluteUrl(`/works/${work.slug}`)
+  }
+}
+
+function shortStoryRef(story: { slug: string, title: string }): Node {
+  return {
+    '@type': 'CreativeWork',
+    '@id': shortStoryNodeId(story.slug),
+    'name': story.title,
+    'url': absoluteUrl(`/short-works/${story.slug}`)
+  }
+}
+
+// Ties a main node to the WebPage node nuxt-schema-org generates for the page.
+function webPageRef(url: string): { '@id': string } {
+  return ref(`${url}#webpage`)
+}
+
 // Shared author node for every King work and short story. Richard Bachman is
 // recorded as an alternate name here; Bachman books add a creditText as well
 // (schema.org has no dedicated pen-name property on Book).
@@ -73,6 +100,7 @@ export function workSchema(work: KingWork, options: { description: string, image
     '@id': workNodeId(work.slug),
     'name': work.title,
     url,
+    'mainEntityOfPage': webPageRef(url),
     'description': options.description,
     'image': options.image,
     'author': [
@@ -93,12 +121,13 @@ export function relatedWorkSchema(
   kingWorks: RelatedKingWorkSummary[],
   options: { description: string, image?: string }
 ): Node {
-  const kingWorkRefs = kingWorks.map(kingWork => ref(workNodeId(kingWork.slug)))
+  const kingWorkRefs = kingWorks.map(kingWorkRef)
 
   return defineBook(compact({
     '@id': relatedWorkNodeId(work.slug),
     'name': work.title,
     'url': absoluteUrl(`/works-by-others/${work.slug}`),
+    'mainEntityOfPage': webPageRef(absoluteUrl(`/works-by-others/${work.slug}`)),
     'description': options.description,
     'image': options.image,
     'author': { '@type': 'Person', 'name': work.creator },
@@ -116,7 +145,7 @@ export function relatedWorkSchema(
 
 export function shortStorySchema(
   story: KingShortStory,
-  collections: { slug: string }[],
+  collections: { slug: string, title: string }[],
   options: { description: string }
 ): Node {
   return compact({
@@ -124,11 +153,12 @@ export function shortStorySchema(
     '@id': shortStoryNodeId(story.slug),
     'name': story.title,
     'url': absoluteUrl(`/short-works/${story.slug}`),
+    'mainEntityOfPage': webPageRef(absoluteUrl(`/short-works/${story.slug}`)),
     'description': options.description,
     'author': ref(STEPHEN_KING_ID),
     'genre': formatTypeLabel(story.type),
     'datePublished': story.original_publish_year ? String(story.original_publish_year) : undefined,
-    'isPartOf': collections.map(collection => ref(workNodeId(collection.slug)))
+    'isPartOf': collections.map(kingWorkRef)
   })
 }
 
@@ -139,8 +169,8 @@ export function adaptationSchema(
   options: { description: string, image?: string }
 ): Node {
   const isBasedOn = [
-    ...adaptation.basedOnWorks.map(work => ref(workNodeId(work.slug))),
-    ...adaptation.basedOnShortStories.map(story => ref(shortStoryNodeId(story.slug)))
+    ...adaptation.basedOnWorks.map(kingWorkRef),
+    ...adaptation.basedOnShortStories.map(shortStoryRef)
   ]
   const tmdbUrl = adaptation.tmdb_id && adaptation.tmdb_media_type
     ? `https://www.themoviedb.org/${adaptation.tmdb_media_type}/${adaptation.tmdb_id}`
@@ -152,6 +182,7 @@ export function adaptationSchema(
     '@id': adaptationNodeId(adaptation.slug),
     'name': adaptation.title,
     'url': absoluteUrl(`/adaptations/${adaptation.slug}`),
+    'mainEntityOfPage': webPageRef(absoluteUrl(`/adaptations/${adaptation.slug}`)),
     'description': options.description,
     'image': options.image,
     'genre': tmdb?.genres,
