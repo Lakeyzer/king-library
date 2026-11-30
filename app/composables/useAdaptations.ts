@@ -46,6 +46,14 @@ export interface WorkAdaptationSummary {
   tmdb_poster_path: string | null
 }
 
+// An adaptation listed on a King work's page. On a collection it can come
+// from one of the collection's stories rather than the book itself; then
+// viaShortStory names that story, so structured data can say what it's
+// really based on.
+export interface WorkAdaptation extends WorkAdaptationSummary {
+  viaShortStory?: { title: string, slug: string }
+}
+
 export interface UserAdaptation {
   id: string
   user_id: string
@@ -211,7 +219,7 @@ export function useAdaptations() {
   // work-details' "connected adaptations" requirement, an inactive
   // adaptation is dropped (the embed resolves to null and is filtered below)
   // rather than shown.
-  const fetchAdaptationsForWork = async (kingWorkId: string) => {
+  const fetchAdaptationsForWork = async (kingWorkId: string): Promise<WorkAdaptation[]> => {
     const [direct, viaShortStory] = await Promise.all([
       supabase
         .from('adaptation_works')
@@ -221,7 +229,7 @@ export function useAdaptations() {
       supabase
         .from('king_short_story_collections')
         .select(
-          'king_short_stories ( adaptation_short_stories ( adaptations ( id, title, slug, type, release_year, tmdb_poster_path ) ) )'
+          'king_short_stories ( title, slug, adaptation_short_stories ( adaptations ( id, title, slug, type, release_year, tmdb_poster_path ) ) )'
         )
         .eq('work_id', kingWorkId)
         .eq('king_short_stories.adaptation_short_stories.adaptations.active', true)
@@ -235,14 +243,25 @@ export function useAdaptations() {
 
     const viaShortStoryAdaptations = (
       viaShortStory.data as unknown as {
-        king_short_stories: { adaptation_short_stories: { adaptations: WorkAdaptationSummary | null }[] } | null
+        king_short_stories: {
+          title: string
+          slug: string
+          adaptation_short_stories: { adaptations: WorkAdaptationSummary | null }[]
+        } | null
       }[]
-    )
-      .flatMap(row => row.king_short_stories?.adaptation_short_stories ?? [])
-      .map(row => row.adaptations)
+    ).flatMap((row) => {
+      const story = row.king_short_stories
+      if (!story) return []
+      return story.adaptation_short_stories.map(link =>
+        link.adaptations
+          ? { ...link.adaptations, viaShortStory: { title: story.title, slug: story.slug } }
+          : null
+      )
+    })
 
-    const byId = new Map<string, WorkAdaptationSummary>()
-    for (const adaptation of [...directAdaptations, ...viaShortStoryAdaptations]) {
+    // A direct link to the work wins over one through a story.
+    const byId = new Map<string, WorkAdaptation>()
+    for (const adaptation of [...viaShortStoryAdaptations, ...directAdaptations]) {
       if (adaptation) byId.set(adaptation.id, adaptation)
     }
 

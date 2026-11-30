@@ -43,15 +43,23 @@ export function isCachedRoute(path: string): boolean {
 // Every cached page carries the tag `all-pages`, a tag for its own path and,
 // under a section, a tag for that section:
 //   `/adaptations/carrie-1976` -> all-pages, route:/adaptations/carrie-1976, section:/adaptations
+//   `/llms.txt` -> all-pages, route:/llms.txt
 // A page and its _payload.json get the same tags, so clearing a tag clears
 // both together. After a hosted reseed, clear the tags of the pages whose
 // catalog content changed (Vercel invalidate-by-tags) instead of redeploying.
 export const ALL_CACHED_PAGES_TAG = 'all-pages'
 
-export function cacheTagsFor(path: string): string[] {
-  if (!isCachedRoute(path)) return []
+// Cached non-page responses built from catalog data (ISR rules in
+// nuxt.config.ts). They aren't pages - no session handling, no useViewer() - but
+// they're tagged the same way so a reseed can clear them too.
+const CACHED_FILES = ['/llms.txt']
 
+export function cacheTagsFor(path: string): string[] {
   const pathname = pagePathname(path)
+
+  if (CACHED_FILES.includes(pathname)) return [ALL_CACHED_PAGES_TAG, `route:${pathname}`]
+
+  if (!isCachedRoute(path)) return []
   const section = cachedSectionOf(pathname)
 
   return [

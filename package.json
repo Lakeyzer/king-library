@@ -1,6 +1,6 @@
 {
   "name": "king-library",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -38,6 +38,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vite-pwa/nuxt": "^1.1.1",
     "nuxt": "^4.5.2",
+    "nuxt-schema-org": "^6.4.3",
     "reka-ui": "2.10.3",
     "tailwindcss": "^4.3.3"
   },

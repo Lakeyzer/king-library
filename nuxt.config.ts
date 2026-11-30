@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { CACHED_ROUTE_PATTERNS } from './shared/utils/cachedRoutes'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './shared/utils/site'
 
 export default defineNuxtConfig({
   modules: [
@@ -8,6 +9,7 @@ export default defineNuxtConfig({
     '@nuxt/ui',
     '@nuxt/image',
     '@nuxtjs/sitemap',
+    'nuxt-schema-org',
     '@vite-pwa/nuxt',
     '@vercel/analytics'
   ],
@@ -18,8 +20,12 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  // Read by @nuxtjs/sitemap and nuxt-schema-org (which renders the site-wide
+  // WebSite node from name + description) - see shared/utils/site.ts.
   site: {
-    url: 'https://king-library.com'
+    url: SITE_URL,
+    name: SITE_NAME,
+    description: SITE_DESCRIPTION
   },
 
   runtimeConfig: {
@@ -66,6 +72,10 @@ export default defineNuxtConfig({
     // reseed + deploy - so it's cached until the next deploy like the public pages,
     // instead of re-querying Supabase on every crawler fetch.
     '/sitemap.xml': { isr: { expiration: false, allowQuery: [] } },
+    // Same reasoning as the sitemap: built from the catalog tables, so cached
+    // until the next deploy, and tagged (route:/llms.txt) so a reseed can clear
+    // it - see server/routes/llms.txt.ts and the ai-discoverability spec.
+    '/llms.txt': { isr: { expiration: false, allowQuery: [] } },
     // Public catalog pages, served from Vercel's CDN and kept until the next deploy
     // (ISR with no expiry) - see shared/utils/cachedRoutes.ts and the page-caching spec.
     // allowQuery: [] gives one cache entry per path, so ?utm_*/?fbclid variants share it
